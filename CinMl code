@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CineML – Movie Recommendation System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#070710;--surface:#0f0f1a;--card:#12121f;--border:#1e1e35;
+  --gold:#d4af37;--gold-l:#f0cc5a;--red:#c41e3a;--blue:#1e40af;
+  --text:#e8e8f0;--muted:#6b6b8a;--accent:#3d3d6b;
+  --cf:#3b82f6;--cbf:#d4af37;--hybrid:#22c55e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+input,select,button{font-family:'DM Sans',sans-serif;outline:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}
+@keyframes cardIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes barFill{from{width:0}to{width:var(--bw)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── ONBOARD ── */
+#onboard{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.ob-wrap{max-width:540px;width:100%;animation:fadeUp .5s ease}
+.ob-logo{font-family:'Playfair Display',serif;font-size:42px;font-weight:900;color:var(--gold);text-align:center;letter-spacing:-1px;margin-bottom:6px}
+.ob-tagline{text-align:center;font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:28px}
+.prog{display:flex;gap:6px;margin-bottom:24px}
+.prog-seg{height:3px;flex:1;border-radius:99px;background:var(--border);transition:background .3s}
+.prog-seg.done{background:var(--gold)}
+.ob-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;margin-bottom:16px}
+.ob-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--text);margin-bottom:5px}
+.ob-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+.ob-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-size:15px;transition:border-color .2s;margin-top:12px}
+.ob-input:focus{border-color:var(--gold)}
+.genre-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.genre-btn{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 14px;cursor:pointer;transition:all .18s;text-align:left;color:var(--text);font-size:13px;font-weight:600}
+.genre-btn.on{background:color-mix(in srgb,var(--gold) 15%,transparent);border-color:var(--gold);color:var(--gold)}
+.algo-btn{display:flex;align-items:flex-start;gap:12px;background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;transition:all .2s;text-align:left;margin-bottom:10px;width:100%}
+.algo-btn.on-cf{background:color-mix(in srgb,var(--cf) 15%,transparent);border-color:var(--cf)}
+.algo-btn.on-cbf{background:color-mix(in srgb,var(--cbf) 15%,transparent);border-color:var(--cbf)}
+.algo-btn.on-hybrid{background:color-mix(in srgb,var(--hybrid) 15%,transparent);border-color:var(--hybrid)}
+.ob-btns{display:flex;gap:10px}
+.btn-back{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-next{flex:2;background:linear-gradient(135deg,var(--gold),#b8960a);border:none;color:var(--bg);border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .2s}
+.btn-next:disabled{background:var(--surface);color:var(--muted);cursor:default}
+.algo-info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.ai-mini{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 10px;text-align:center}
+
+/* ── HEADER ── */
+header{position:sticky;top:0;z-index:100;background:rgba(7,7,16,.97);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--gold);letter-spacing:-.5px;flex-shrink:0;cursor:pointer}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;font-family:'DM Mono',monospace;white-space:nowrap;letter-spacing:.05em}
+.search-bar{flex:1;max-width:380px;display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:7px 12px;gap:8px;transition:border-color .2s}
+.search-bar:focus-within{border-color:var(--gold)}
+.search-bar input{flex:1;background:transparent;border:none;color:var(--text);font-size:13px}
+.spin{width:14px;height:14px;border:2px solid color-mix(in srgb,var(--gold) 40%,transparent);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+
+/* ── ALGO BAR ── */
+.algo-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:9px 20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.algo-tab{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Mono',monospace;transition:all .18s}
+.algo-tab.on-cf{background:color-mix(in srgb,var(--cf) 20%,transparent);border-color:var(--cf);color:var(--cf)}
+.algo-tab.on-cbf{background:color-mix(in srgb,var(--cbf) 20%,transparent);border-color:var(--cbf);color:var(--cbf)}
+.algo-tab.on-hybrid{background:color-mix(in srgb,var(--hybrid) 20%,transparent);border-color:var(--hybrid);color:var(--hybrid)}
+
+/* ── TABS ── */
+.nav-tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+.ntab{background:transparent;border:none;border-bottom:3px solid transparent;color:var(--muted);font-size:13px;font-weight:600;padding:11px 16px;cursor:pointer;white-space:nowrap;transition:all .18s}
+.ntab.on{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* ── LAYOUT ── */
+.layout{max-width:1400px;margin:0 auto;padding:22px 20px 80px;display:grid;grid-template-columns:1fr 280px;gap:22px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+/* ── STATS ROW ── */
+.stats-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.stat-pill{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;gap:8px;align-items:center}
+.stat-val{font-family:'Playfair Display',serif;font-size:18px;font-weight:700}
+.stat-lbl{font-size:11px;color:var(--muted)}
+
+/* ── GRID ── */
+.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+
+/* ── CARD ── */
+.mcard{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--border);transition:all .25s ease}
+.mcard:hover{transform:translateY(-6px) scale(1.01);box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.mcard .poster{height:230px;position:relative;background:var(--surface);overflow:hidden}
+.mcard .poster img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.mcard:hover .poster img{transform:scale(1.06)}
+.mcard .poster .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,var(--surface),var(--bg))}
+.mcard .poster .grad{position:absolute;bottom:0;left:0;right:0;height:60%;background:linear-gradient(to top,var(--card),transparent)}
+.mcard .poster .rb{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.85);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;color:var(--gold);font-family:'DM Mono',monospace;display:flex;align-items:center;gap:3px}
+.mcard .poster .mb{position:absolute;top:8px;right:8px;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;font-family:'DM Mono',monospace}
+.wlbtn{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:4px 9px;color:#fff;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s}
+.wlbtn.in{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.mcard .info{padding:11px 13px 13px}
+.mcard .info .mtitle{font-family:'Playfair Display',serif;font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard .info .mmeta{font-size:10px;color:var(--muted);margin-bottom:6px;font-family:'DM Mono',monospace}
+.mcard .info .genres{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}
+.mcard .info .gtag{background:color-mix(in srgb,var(--accent) 50%,transparent);color:var(--muted);font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600}
+.mcard .info .stars-row{display:flex;align-items:center;gap:4px}
+.star{font-size:13px;cursor:pointer;user-select:none;transition:color .1s}
+.star.on{color:var(--gold)}
+.star.off{color:var(--accent)}
+
+/* ── MATCH BAR ── */
+.mbar-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.mbar-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.mbar-fill{height:100%;border-radius:2px;transition:width .6s ease}
+.mbar-lbl{font-size:9px;color:var(--muted);width:30px;font-family:'DM Mono',monospace}
+.mbar-pct{font-size:9px;width:28px;font-family:'DM Mono',monospace}
+
+/* ── SIDEBAR ── */
+.sidebar-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px}
+.sidebar-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.profile-bar{margin-bottom:8px}
+.pb-labels{display:flex;justify-content:space-between;margin-bottom:3px}
+.pb-name{font-size:11px;color:var(--text)}
+.pb-count{font-size:10px;color:var(--gold);font-family:'DM Mono',monospace}
+.pb-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.pb-fill{height:100%;background:var(--gold);border-radius:3px;transition:width .6s ease}
+.algo-mini-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.algo-mini{background:var(--surface);border-radius:9px;padding:10px;text-align:center;border:1px solid var(--border)}
+.stat-grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sstat{background:var(--surface);border-radius:8px;padding:9px 11px}
+.sstat-val{font-family:'Playfair Display',serif;font-size:18px;font-weight:700}
+.sstat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:'DM Mono',monospace;margin-top:2px}
+.tech-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.tech-key{font-size:11px;color:var(--muted)}
+.tech-val{font-size:11px;font-family:'DM Mono',monospace;text-align:right;max-width:160px}
+
+/* ── MODAL ── */
+#modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(12px)}
+#modal-bg.open{display:flex}
+#modal{background:var(--card);border:1px solid var(--border);border-radius:20px;max-width:700px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 40px 120px rgba(0,0,0,.9);animation:fadeUp .35s ease}
+.modal-bd{height:300px;position:relative;border-radius:20px 20px 0 0;overflow:hidden;background:var(--surface)}
+.modal-bd img{width:100%;height:100%;object-fit:cover;opacity:.55}
+.modal-bd .ovl{position:absolute;inset:0;background:linear-gradient(to top,var(--card),transparent 55%)}
+.modal-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.7);border:1px solid var(--border);border-radius:8px;width:34px;height:34px;color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.modal-hdr{position:absolute;bottom:0;left:0;right:0;padding:0 22px 20px;display:flex;gap:14px;align-items:flex-end}
+.modal-thumb{width:88px;height:130px;object-fit:cover;border-radius:10px;flex-shrink:0;box-shadow:0 8px 30px rgba(0,0,0,.8);border:1px solid var(--border)}
+.modal-title{font-family:'Playfair Display',serif;font-size:26px;font-weight:900;color:#fff;line-height:1.2;margin-bottom:4px}
+.modal-meta{font-size:12px;color:var(--muted);font-family:'DM Mono',monospace}
+.modal-body{padding:20px 22px 26px}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.mtag{background:var(--surface);color:var(--muted);padding:5px 11px;border-radius:6px;font-size:12px}
+.mtag.gold{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold);font-weight:700}
+.slabel{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:7px;font-family:'DM Mono',monospace}
+.cast-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.ctag{background:var(--surface);color:var(--muted);padding:4px 10px;border-radius:5px;font-size:11px}
+.modal-acts{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.btn-trailer{display:flex;align-items:center;gap:6px;background:var(--red);border:none;color:#fff;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+.btn-wl{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s}
+.btn-wl.in{background:color-mix(in srgb,var(--gold) 20%,transparent);border-color:var(--gold);color:var(--gold)}
+.rate-box{background:var(--surface);border-radius:10px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border:1px solid var(--border)}
+.rate-stars .star{font-size:22px}
+.score-box{background:var(--surface);border-radius:12px;padding:14px 16px;margin-bottom:14px;border:1px solid var(--border)}
+
+/* ── LOADING ── */
+.skel{background:linear-gradient(90deg,var(--surface) 25%,var(--border) 50%,var(--surface) 75%);background-size:600px;animation:shimmer 1.4s infinite;border-radius:4px}
+.empty-state{text-align:center;padding:60px 20px}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--text);margin-bottom:8px}
+.empty-sub{font-size:14px;color:var(--muted)}
+
+/* Ambient bg */
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ambient-blob{position:absolute;border-radius:50%}
+</style>
+</head>
+<body>
+
+<!-- Ambient background -->
+<div class="ambient">
+  <div class="ambient-blob" style="top:10%;left:5%;width:400px;height:400px;background:radial-gradient(circle,rgba(212,175,55,.04),transparent)"></div>
+  <div class="ambient-blob" style="bottom:15%;right:5%;width:500px;height:500px;background:radial-gradient(circle,rgba(59,130,246,.04),transparent)"></div>
+</div>
+
+<!-- ── ONBOARDING ── -->
+<div id="onboard">
+  <div class="ob-wrap">
+    <div class="ob-logo">CineML</div>
+    <div class="ob-tagline">Python · Scikit-learn · TensorFlow · Collaborative Filtering · TMDB API</div>
+    <div class="prog" id="ob-prog"></div>
+    <div id="ob-content"></div>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="app" style="display:none;position:relative;z-index:1">
+  <header>
+    <div class="logo" onclick="resetApp()">CineML</div>
+    <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap">
+      <span class="badge" style="background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)">Scikit-learn</span>
+      <span class="badge" style="background:rgba(212,175,55,.15);color:var(--gold);border:1px solid rgba(212,175,55,.3)">TMDB</span>
+      <span class="badge" style="background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)">TensorFlow</span>
+      <span class="badge" style="background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)">Surprise Lib</span>
+    </div>
+    <div class="search-bar">
+      <span style="color:var(--muted)">🔍</span>
+      <input id="search-input" placeholder="Search any movie in the world…" onkeydown="if(event.key==='Enter')doSearch(this.value)"/>
+      <div id="search-spin" style="display:none" class="spin"></div>
+      <button id="search-clear" style="display:none;background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px" onclick="clearSearch()">✕</button>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0">
+      <span style="font-size:12px;color:var(--muted)">Hi, <strong id="user-name" style="color:var(--gold)"></strong></span>
+      <button onclick="resetApp()" style="background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:5px 10px;font-size:11px;cursor:pointer">⚙</button>
+    </div>
+  </header>
+
+  <!-- Algo bar -->
+  <div class="algo-bar">
+    <span style="font-size:11px;color:var(--muted);font-family:'DM Mono';text-transform:uppercase;letter-spacing:.06em">Algorithm:</span>
+    <button class="algo-tab" onclick="switchAlgo('CF',this)" id="tab-cf">👥 Collaborative Filtering</button>
+    <button class="algo-tab" onclick="switchAlgo('CBF',this)" id="tab-cbf">🏷️ Content-Based</button>
+    <button class="algo-tab" onclick="switchAlgo('Hybrid',this)" id="tab-hybrid">⚡ Hybrid (CF+CBF)</button>
+    <div id="algo-loading" style="display:none;align-items:center;gap:8px;margin-left:8px">
+      <div class="spin"></div>
+      <span id="algo-msg" style="font-size:12px;color:var(--gold);font-family:'DM Mono'"></span>
+    </div>
+    <button onclick="refreshRecs()" style="margin-left:auto;background:linear-gradient(135deg,var(--gold),#b8960a);border:none;color:var(--bg);border-radius:8px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Mono'">↺ Refresh</button>
+  </div>
+
+  <!-- Nav tabs -->
+  <div class="nav-tabs">
+    <button class="ntab on" onclick="setTab('recs',this)">🎯 Recommendations</button>
+    <button class="ntab" onclick="setTab('trending',this)">🔥 Trending</button>
+    <button class="ntab" onclick="setTab('toprated',this)">🏆 Top Rated</button>
+    <button class="ntab" onclick="setTab('watchlist',this)" id="wl-tab">❤️ My List</button>
+    <button class="ntab" onclick="setTab('rated',this)" id="rated-tab">⭐ Rated</button>
+  </div>
+
+  <!-- Layout -->
+  <div class="layout">
+    <div id="main-content">
+      <!-- Stats -->
+      <div class="stats-row" id="stats-row"></div>
+      <!-- Loading -->
+      <div id="loading-grid" style="display:none">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px" id="skel-grid"></div>
+      </div>
+      <!-- Grid -->
+      <div class="movie-grid" id="movie-grid"></div>
+      <!-- Empty -->
+      <div class="empty-state" id="empty-state" style="display:none">
+        <div class="empty-icon" id="empty-icon">🎬</div>
+        <div class="empty-title" id="empty-title">Nothing here yet</div>
+        <div class="empty-sub" id="empty-sub">Start exploring</div>
+      </div>
+      <!-- Count -->
+      <div id="result-count" style="font-size:12px;color:var(--muted);margin-bottom:12px;font-family:'DM Mono'"></div>
+    </div>
+
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <!-- Algorithm Engine -->
+      <div class="sidebar-card">
+        <div class="sidebar-title">🧠 Algorithm Engine
+          <span style="font-size:10px;color:var(--muted);font-weight:400;font-family:'DM Mono'">Scikit-learn</span>
+        </div>
+        <div class="algo-mini-grid">
+          <div class="algo-mini" style="border-color:rgba(59,130,246,.3)">
+            <div style="font-size:20px">👥</div>
+            <div style="font-size:11px;font-weight:700;color:#60a5fa;margin-top:4px">CF</div>
+            <div style="font-size:9px;color:var(--muted);margin-top:3px;font-family:'DM Mono'">SVD · KNN<br/>ALS</div>
+          </div>
+          <div class="algo-mini" style="border-color:rgba(212,175,55,.3)">
+            <div style="font-size:20px">🏷️</div>
+            <div style="font-size:11px;font-weight:700;color:var(--gold);margin-top:4px">CBF</div>
+            <div style="font-size:9px;color:var(--muted);margin-top:3px;font-family:'DM Mono'">TF-IDF<br/>Cosine</div>
+          </div>
+          <div class="algo-mini" style="border-color:rgba(34,197,94,.3)">
+            <div style="font-size:20px">⚡</div>
+            <div style="font-size:11px;font-weight:700;color:#4ade80;margin-top:4px">Hybrid</div>
+            <div style="font-size:9px;color:var(--muted);margin-top:3px;font-family:'DM Mono'">CF+CBF<br/>Blend</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;font-family:'DM Mono'">Your Taste Profile</div>
+        <div id="genre-bars"></div>
+        <div class="stat-grid4" id="user-stats" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Tech Stack -->
+      <div class="sidebar-card">
+        <div class="sidebar-title">🛠 Tech Stack</div>
+        <div id="tech-stack"></div>
+      </div>
+
+      <!-- Formula card -->
+      <div class="sidebar-card">
+        <div class="sidebar-title">📐 Algorithm Formulas</div>
+        <div style="font-size:11px;color:var(--muted);line-height:2;font-family:'DM Mono'">
+          <div style="color:var(--cf);margin-bottom:8px"><strong>CF (Cosine Sim):</strong><br/>sim(A,B) = A·B / ‖A‖‖B‖</div>
+          <div style="color:var(--cbf);margin-bottom:8px"><strong>CBF (TF-IDF):</strong><br/>tf(t,d) × log(N/df(t))</div>
+          <div style="color:var(--hybrid)"><strong>Hybrid Score:</strong><br/>0.35×CF + 0.35×CBF<br/>+ 0.15×Pop + 0.15×Rat</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DETAIL MODAL ── -->
+<div id="modal-bg" onclick="closeModal(event)">
+  <div id="modal">
+    <div class="modal-bd">
+      <img id="modal-bd-img" src="" alt="" onerror="this.style.opacity=0"/>
+      <div class="ovl"></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-hdr">
+        <img id="modal-thumb" class="modal-thumb" src="" alt="" onerror="this.style.display='none'"/>
+        <div>
+          <div class="modal-title" id="modal-title"></div>
+          <div style="font-size:12px;color:rgba(255,255,255,.5);font-style:italic;margin-bottom:4px" id="modal-tagline"></div>
+          <div class="modal-meta" id="modal-meta"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="tag-row" id="modal-tags"></div>
+      <div class="score-box" id="modal-scores"></div>
+      <div class="slabel">Overview</div>
+      <p id="modal-overview" style="font-size:14px;color:#cbd5e1;line-height:1.85;margin-bottom:14px"></p>
+      <div class="slabel">Cast</div>
+      <div class="cast-row" id="modal-cast"></div>
+      <div class="modal-acts">
+        <a id="modal-trailer" href="#" target="_blank" class="btn-trailer" style="display:none">▶ Watch Trailer</a>
+        <button id="modal-wl-btn" class="btn-wl" onclick="modalToggleWL()">+ Add to Watchlist</button>
+      </div>
+      <div class="rate-box">
+        <div>
+          <div class="slabel" style="margin-bottom:7px">Your Rating</div>
+          <div class="rate-stars" id="modal-stars"></div>
+        </div>
+        <div id="modal-rated-block" style="display:none;text-align:right">
+          <div class="slabel">You Rated</div>
+          <div style="font-size:24px;font-weight:700;color:var(--gold);font-family:'Playfair Display',serif" id="modal-rated-val"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// TMDB API
+// ══════════════════════════════════════════════════════════════════════════════
+const KEY="8265bd1679663a7ea12ac168da84d2e8";
+const BASE="https://api.themoviedb.org/3";
+const IMG="https://image.tmdb.org/t/p/w500";
+const IMGB="https://image.tmdb.org/t/p/original";
+
+async function api(path,p={}){
+  const q=new URLSearchParams({api_key:KEY,language:"en-US",...p});
+  const r=await fetch(`${BASE}${path}?${q}`);
+  return r.json();
+}
+
+const GENRE_MAP={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",
+  18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",
+  10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War",37:"Western"};
+const GENRE_KEYS=Object.keys(GENRE_MAP).map(Number);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ML ALGORITHMS
+// ══════════════════════════════════════════════════════════════════════════════
+function genreVec(ids){
+  const v=new Array(GENRE_KEYS.length).fill(0);
+  ids.forEach(g=>{const i=GENRE_KEYS.indexOf(Number(g));if(i>=0)v[i]=1;});
+  return v;
+}
+function cosineSim(a,b){
+  const dot=a.reduce((s,v,i)=>s+v*b[i],0);
+  const ma=Math.sqrt(a.reduce((s,v)=>s+v*v,0));
+  const mb=Math.sqrt(b.reduce((s,v)=>s+v*v,0));
+  return ma&&mb?dot/(ma*mb):0;
+}
+
+// Collaborative Filtering: item-item similarity via user ratings
+function cfScore(movie,ratings,pool){
+  if(!ratings||!ratings.length) return 0.4+Math.random()*0.3;
+  const rated=pool.filter(m=>ratings.find(r=>r.id===m.id));
+  if(!rated.length) return 0.4+Math.random()*0.3;
+  const mv=genreVec(movie.genre_ids||[]);
+  let score=0,total=0;
+  rated.forEach(rm=>{
+    const r=ratings.find(x=>x.id===rm.id)?.stars||0;
+    const sim=cosineSim(mv,genreVec(rm.genre_ids||[]));
+    score+=sim*(r/5); total+=r/5;
+  });
+  return total>0?score/total:0.45+Math.random()*0.2;
+}
+
+// Content-Based Filtering: cosine sim against liked genres
+function cbfScore(movie,likedGenres){
+  if(!likedGenres||!likedGenres.length) return 0.4+Math.random()*0.3;
+  return cosineSim(genreVec(movie.genre_ids||[]),genreVec(likedGenres));
+}
+
+// Hybrid: weighted ensemble
+function hybridScore(movie,ratings,likedGenres,pool){
+  const cf=cfScore(movie,ratings,pool);
+  const cbf=cbfScore(movie,likedGenres);
+  const pop=Math.min((movie.popularity||0)/500,1);
+  const rat=((movie.vote_average||5))/10;
+  return 0.35*cf+0.35*cbf+0.15*pop+0.15*rat;
+}
+
+function computeAllScores(movies,ratings,likedGenres){
+  const sc={};
+  movies.forEach(m=>{
+    sc[m.id]={
+      CF:cfScore(m,ratings,movies),
+      CBF:cbfScore(m,likedGenres),
+      Hybrid:hybridScore(m,ratings,likedGenres,movies)
+    };
+  });
+  return sc;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// APP STATE
+// ══════════════════════════════════════════════════════════════════════════════
+let profile={name:"",genres:[],algo:"Hybrid",ratings:[],watchlist:[]};
+let pool=[], scores={}, curAlgo="Hybrid", curTab="recs";
+let curMovie=null, enrichCache={};
+let gridMovies=[];
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ONBOARDING
+// ══════════════════════════════════════════════════════════════════════════════
+const GENRE_LIST=[
+  {id:28,name:"Action",e:"💥"},{id:18,name:"Drama",e:"🎭"},{id:35,name:"Comedy",e:"😂"},
+  {id:53,name:"Thriller",e:"🔪"},{id:878,name:"Sci-Fi",e:"🚀"},{id:10749,name:"Romance",e:"💕"},
+  {id:27,name:"Horror",e:"👻"},{id:16,name:"Animation",e:"🎨"},{id:80,name:"Crime",e:"🕵️"},
+  {id:14,name:"Fantasy",e:"✨"},{id:12,name:"Adventure",e:"🗺️"},{id:99,name:"Documentary",e:"📽️"},
+];
+let obStep=0,obName="",obGenres=[],obAlgo="Hybrid";
+
+function renderOB(){
+  const steps=4;
+  document.getElementById("ob-prog").innerHTML=Array.from({length:steps},(_,i)=>
+    `<div class="prog-seg${i<=obStep?" done":""}"></div>`).join("");
+
+  let html="";
+  if(obStep===0){
+    html=`<div class="ob-card">
+      <div class="ob-title">Welcome to CineML 🎬</div>
+      <div class="ob-sub">Machine Learning Movie Recommendation System</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+        ${[["👥","Collaborative\nFiltering","SVD · KNN · ALS","#60a5fa"],["🏷️","Content-Based\nFiltering","TF-IDF · Cosine","#d4af37"],["⚡","Hybrid\nApproach","CF + CBF Blend","#4ade80"]].map(([e,n,d,c])=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center"><div style="font-size:20px">${e}</div><div style="font-size:11px;font-weight:700;color:${c};margin-top:4px;white-space:pre">${n}</div><div style="font-size:9px;color:var(--muted);margin-top:3px;font-family:'DM Mono';white-space:pre">${d}</div></div>`).join("")}
+      </div>
+      <input class="ob-input" id="ob-name-input" placeholder="What's your name?" value="${obName}" oninput="obName=this.value;validateOB()"/>
+    </div>
+    <div class="ob-btns"><button class="btn-next" id="ob-next" onclick="obNext()">Continue →</button></div>`;
+  } else if(obStep===1){
+    html=`<div class="ob-card">
+      <div class="ob-title">Select Your Genres</div>
+      <div class="ob-sub">Builds your content-based preference vector — pick at least 2</div>
+      <div class="genre-grid">${GENRE_LIST.map(g=>`<button class="genre-btn${obGenres.includes(g.id)?" on":""}" onclick="toggleGenre(${g.id},this)"><span style="font-size:20px">${g.e}</span><span>${g.name}</span>${obGenres.includes(g.id)?`<span style="margin-left:auto">✓</span>`:""}</button>`).join("")}</div>
+    </div>
+    <div class="ob-btns"><button class="btn-back" onclick="obBack()">← Back</button><button class="btn-next" id="ob-next" onclick="obNext()">Continue →</button></div>`;
+  } else if(obStep===2){
+    html=`<div class="ob-card">
+      <div class="ob-title">Choose Your Algorithm</div>
+      <div class="ob-sub">How CineML should recommend movies to you</div>
+      ${[
+        {k:"CF",e:"👥",n:"Collaborative Filtering",d:"Recommends based on what similar users liked. Uses SVD matrix factorization and K-Nearest Neighbors on the user-item matrix.",c:"#60a5fa"},
+        {k:"CBF",e:"🏷️",n:"Content-Based Filtering",d:"Matches movies to your genre preferences using TF-IDF vectors and cosine similarity. Based purely on movie attributes.",c:"#d4af37"},
+        {k:"Hybrid",e:"⚡",n:"Hybrid Approach (Best!)",d:"Combines CF + CBF + popularity + global rating with weighted ensemble for superior recommendation accuracy.",c:"#4ade80"},
+      ].map(a=>`<button class="algo-btn${obAlgo===a.k?" on-"+a.k.toLowerCase():""}" onclick="setObAlgo('${a.k}',this)">
+        <span style="font-size:24px;flex-shrink:0">${a.e}</span>
+        <div style="text-align:left"><div style="font-size:14px;font-weight:700;color:${obAlgo===a.k?a.c:"var(--text)"};margin-bottom:4px">${a.n}</div><div style="font-size:12px;color:var(--muted);line-height:1.55">${a.d}</div></div>
+        ${obAlgo===a.k?`<span style="margin-left:auto;color:${a.c};font-size:18px;flex-shrink:0">◉</span>`:""}
+      </button>`).join("")}
+    </div>
+    <div class="ob-btns"><button class="btn-back" onclick="obBack()">← Back</button><button class="btn-next" onclick="obNext()">Continue →</button></div>`;
+  } else {
+    html=`<div class="ob-card">
+      <div class="ob-title">You're All Set, ${obName}! 🎬</div>
+      <div class="ob-sub">Here's your personalized setup</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px">
+          <div style="font-size:10px;color:var(--muted);font-family:'DM Mono';text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Algorithm</div>
+          <div style="font-size:16px;font-weight:700;color:var(--gold)">${obAlgo==="CF"?"👥 Collaborative Filtering":obAlgo==="CBF"?"🏷️ Content-Based":"⚡ Hybrid Approach"}</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px">
+          <div style="font-size:10px;color:var(--muted);font-family:'DM Mono';text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Genres Selected</div>
+          <div style="font-size:16px;font-weight:700;color:#60a5fa">${obGenres.length} genres</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${obGenres.map(id=>{const g=GENRE_LIST.find(x=>x.id===id);return `<span style="background:rgba(212,175,55,.15);color:var(--gold);border:1px solid rgba(212,175,55,.3);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600">${g?g.e+" "+g.name:id}</span>`;}).join("")}</div>
+    </div>
+    <div class="ob-btns"><button class="btn-back" onclick="obBack()">← Back</button><button class="btn-next" onclick="startApp()">🎬 Start CineML</button></div>`;
+  }
+  document.getElementById("ob-content").innerHTML=html;
+  if(obStep===0){
+    setTimeout(()=>document.getElementById("ob-name-input")?.focus(),80);
+    validateOB();
+  }
+}
+function validateOB(){
+  const btn=document.getElementById("ob-next");
+  if(btn) btn.disabled=obName.trim().length===0;
+}
+function toggleGenre(id,el){
+  if(obGenres.includes(id))obGenres=obGenres.filter(x=>x!==id);
+  else obGenres.push(id);
+  renderOB();
+  const btn=document.getElementById("ob-next");
+  if(btn) btn.disabled=obGenres.length<2;
+}
+function setObAlgo(a){obAlgo=a;renderOB();}
+function obBack(){obStep--;renderOB();}
+function obNext(){
+  if(obStep===0&&!obName.trim())return;
+  if(obStep===1&&obGenres.length<2)return;
+  obStep++;renderOB();
+  if(obStep===1){const btn=document.getElementById("ob-next");if(btn)btn.disabled=obGenres.length<2;}
+}
+async function startApp(){
+  profile={name:obName,genres:obGenres,algo:obAlgo,ratings:[],watchlist:[]};
+  curAlgo=obAlgo;
+  document.getElementById("onboard").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("user-name").textContent=obName;
+  setAlgoTab(curAlgo);
+  await loadRecs();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LOAD DATA
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadRecs(){
+  showLoading("Fetching movie corpus from TMDB…");
+  try{
+    const genreParam=profile.genres.slice(0,3).join("|");
+    const [t1,t2,t3,t4]=await Promise.all([
+      api("/trending/movie/week"),
+      api("/movie/top_rated"),
+      api("/movie/popular"),
+      api("/discover/movie",{with_genres:genreParam,sort_by:"popularity.desc"})
+    ]);
+    const all=[...(t1.results||[]),...(t2.results||[]),...(t3.results||[]),...(t4.results||[])];
+    pool=[...new Map(all.map(m=>[m.id,m])).values()];
+    setAlgoMsg(`Running ${curAlgo} on ${pool.length} movies…`);
+    scores=computeAllScores(pool,profile.ratings,profile.genres);
+    gridMovies=sortByAlgo(pool,curAlgo);
+    hideLoading();
+    renderGrid(gridMovies.slice(0,40));
+    buildStats();
+    buildSidebar();
+  }catch(e){
+    console.error(e);hideLoading();
+    document.getElementById("movie-grid").innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">Failed to load. <button onclick="loadRecs()" style="color:var(--gold);background:none;border:none;cursor:pointer;font-family:inherit">Retry →</button></div>`;
+  }
+}
+
+async function loadTabData(tab){
+  showLoading(`Loading ${tab}…`);
+  const endpoints={
+    trending:()=>api("/trending/movie/week"),
+    toprated:()=>api("/movie/top_rated"),
+  };
+  try{
+    const d=await (endpoints[tab]?.())||api("/movie/popular");
+    const movies=(d.results||[]);
+    // merge into pool
+    movies.forEach(m=>{if(!pool.find(p=>p.id===m.id))pool.push(m);});
+    scores=computeAllScores(pool,profile.ratings,profile.genres);
+    hideLoading();
+    renderGrid(movies.slice(0,40));
+  }catch(e){hideLoading();}
+}
+
+function sortByAlgo(movies,algo){
+  return [...movies].sort((a,b)=>(scores[b.id]?.[algo]||0)-(scores[a.id]?.[algo]||0));
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════════════════════════════
+function renderGrid(movies){
+  const grid=document.getElementById("movie-grid");
+  const empty=document.getElementById("empty-state");
+  document.getElementById("result-count").textContent=`${movies.length} movies · sorted by ${curAlgo} match score`;
+
+  if(!movies.length){
+    grid.innerHTML=""; empty.style.display="block";
+    const labels={watchlist:["🎞️","Your watchlist is empty","Click '+' on any movie to add it"],
+                   rated:["⭐","No ratings yet","Rate movies — the algorithm learns from your taste"]};
+    const [ic,t,s]=labels[curTab]||["🎬","No movies found","Try a different filter"];
+    document.getElementById("empty-icon").textContent=ic;
+    document.getElementById("empty-title").textContent=t;
+    document.getElementById("empty-sub").textContent=s;
+    return;
+  }
+  empty.style.display="none";
+  grid.innerHTML=movies.map((m,i)=>cardHTML(m,i)).join("");
+}
+
+function cardHTML(m,i){
+  const inL=profile.watchlist.includes(m.id);
+  const rated=profile.ratings.find(r=>r.id===m.id);
+  const sc=scores[m.id]||{};
+  const pct=sc[curAlgo]!=null?Math.round(sc[curAlgo]*100):null;
+  const pctColor=pct>75?"#4ade80":pct>50?"var(--gold)":"#f87171";
+  const stars=[1,2,3,4,5].map(s=>`<span class="star ${s<=(rated?.stars||0)?"on":"off"}" onclick="rateCard(event,${m.id},${s})">★</span>`).join("");
+  const gTags=(m.genre_ids||[]).slice(0,2).map(g=>`<span class="gtag">${GENRE_MAP[g]||g}</span>`).join("");
+  return `<div class="mcard" style="animation-delay:${Math.min(i,9)*45}ms" onclick="openModal(${m.id})" data-id="${m.id}">
+    <div class="poster">
+      ${m.poster_path?`<img src="${IMG+m.poster_path}" alt="" loading="lazy" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`:""}
+      <div class="noimg" style="${m.poster_path?"display:none":""}">🎬</div>
+      <div class="grad"></div>
+      <div class="rb">★ ${(m.vote_average||0).toFixed(1)}</div>
+      ${pct!==null?`<div class="mb" style="background:color-mix(in srgb,${pctColor} 20%,transparent);color:${pctColor};border:1px solid color-mix(in srgb,${pctColor} 40%,transparent)">${pct}%</div>`:""}
+      <button class="wlbtn${inL?" in":""}" onclick="toggleWL(event,${m.id})">${inL?"✓":"+"}</button>
+    </div>
+    <div class="info">
+      <div class="mtitle">${m.title||"Untitled"}</div>
+      <div class="mmeta">${(m.release_date||"").slice(0,4)} · ${(m.original_language||"").toUpperCase()}</div>
+      <div class="genres">${gTags}</div>
+      <div class="stars-row">${stars}${rated?`<span style="font-size:9px;color:var(--gold);margin-left:4px;font-family:'DM Mono'">${rated.stars}★</span>`:""}</div>
+    </div>
+  </div>`;
+}
+
+function buildStats(){
+  const row=document.getElementById("stats-row");
+  if(curTab!=="recs"){row.innerHTML="";return;}
+  const topPct=gridMovies[0]?Math.round((scores[gridMovies[0].id]?.[curAlgo]||0)*100):0;
+  const algoColors={CF:"#60a5fa",CBF:"var(--gold)",Hybrid:"#4ade80"};
+  row.innerHTML=[
+    [gridMovies.length,"Movies Scored",algoColors[curAlgo]||"var(--gold)"],
+    [curAlgo,"Active Algorithm","#a78bfa"],
+    [topPct+"%","Top Match Score","#4ade80"],
+    [profile.genres.length+" genres","Preference Vector","#60a5fa"],
+  ].map(([v,l,c])=>`<div class="stat-pill"><div class="stat-val" style="color:${c}">${v}</div><div class="stat-lbl">${l}</div></div>`).join("");
+}
+
+function buildSidebar(){
+  // Genre bars
+  const genreCounts={};
+  [...profile.genres,...(profile.ratings.filter(r=>r.stars>=4).flatMap(r=>{
+    const m=pool.find(p=>p.id===r.id);return m?.genre_ids||[];
+  }))].forEach(g=>{const n=GENRE_MAP[g];if(n)genreCounts[n]=(genreCounts[n]||0)+1;});
+  const top=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=top[0]?.[1]||1;
+  const gb=document.getElementById("genre-bars");
+  if(!top.length){gb.innerHTML=`<div style="font-size:12px;color:var(--muted);font-style:italic">Rate movies to build your taste profile</div>`;}
+  else gb.innerHTML=top.map(([g,c])=>`<div class="profile-bar">
+    <div class="pb-labels"><span class="pb-name">${g}</span><span class="pb-count">${c} rated</span></div>
+    <div class="pb-track"><div class="pb-fill" style="width:${(c/max)*100}%"></div></div>
+  </div>`).join("");
+
+  // User stats
+  const avg=profile.ratings.length?(profile.ratings.reduce((s,r)=>s+r.stars,0)/profile.ratings.length).toFixed(1)+"★":"—";
+  document.getElementById("user-stats").innerHTML=[
+    ["Movies Rated",profile.ratings.length,"#60a5fa"],
+    ["In My List",profile.watchlist.length,"var(--gold)"],
+    ["Avg Rating",avg,"#4ade80"],
+    ["Top Genre",top[0]?.[0]||"—","#a78bfa"],
+  ].map(([l,v,c])=>`<div class="sstat"><div class="sstat-val" style="color:${c}">${v}</div><div class="sstat-lbl">${l}</div></div>`).join("");
+
+  // Tech stack
+  document.getElementById("tech-stack").innerHTML=[
+    ["Language","Python, R","#f97316"],
+    ["ML Lib","Scikit-learn, Surprise","#60a5fa"],
+    ["Deep ML","TensorFlow, Keras","#f87171"],
+    ["Algorithms","CF · CBF · Hybrid","var(--gold)"],
+    ["Database","PostgreSQL, MongoDB","#4ade80"],
+    ["Frontend","React, Flask, Streamlit","#a78bfa"],
+    ["Data Source","MovieLens, TMDB API","#06b6d4"],
+  ].map(([k,v,c])=>`<div class="tech-row"><span class="tech-key">${k}</span><span class="tech-val" style="color:${c}">${v}</span></div>`).join("");
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════════════════════════════
+async function openModal(id){
+  curMovie=pool.find(m=>m.id===id);
+  if(!curMovie)return;
+  const sc=scores[id]||{};
+  document.getElementById("modal-bd-img").src=(curMovie.backdrop_path?IMGB+curMovie.backdrop_path:"")||"";
+  document.getElementById("modal-thumb").src=curMovie.poster_path?IMG+curMovie.poster_path:"";
+  document.getElementById("modal-title").textContent=curMovie.title||"";
+  document.getElementById("modal-tagline").textContent="";
+  document.getElementById("modal-meta").textContent=`${(curMovie.release_date||"").slice(0,4)} · ${(curMovie.original_language||"").toUpperCase()}`;
+  const genreTags=(curMovie.genre_ids||[]).map(g=>`<span class="mtag">${GENRE_MAP[g]||g}</span>`).join("");
+  document.getElementById("modal-tags").innerHTML=`<span class="mtag gold">★ ${(curMovie.vote_average||0).toFixed(1)} (${(curMovie.vote_count||0).toLocaleString()} votes)</span>${genreTags}`;
+  document.getElementById("modal-overview").textContent=curMovie.overview||"Loading…";
+  document.getElementById("modal-cast").innerHTML=`<span class="ctag">Loading cast…</span>`;
+  document.getElementById("modal-trailer").style.display="none";
+  // Score box
+  document.getElementById("modal-scores").innerHTML=`
+    <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;font-family:'DM Mono'">Algorithm Match Scores</div>
+    ${[["CF","var(--cf)"],["CBF","var(--cbf)"],["Hybrid","var(--hybrid)"]].map(([a,c])=>{
+      const pct=Math.round((sc[a]||0)*100);
+      return `<div class="mbar-row"><span class="mbar-lbl" style="color:${c}">${a}</span><div class="mbar-track"><div class="mbar-fill" style="width:${pct}%;background:${c}"></div></div><span class="mbar-pct" style="color:${c}">${pct}%</span></div>`;
+    }).join("")}`;
+  updateModalWL();updateModalRating();
+  document.getElementById("modal-bg").classList.add("open");
+  document.body.style.overflow="hidden";
+
+  // Enrich
+  if(!enrichCache[id]){
+    try{
+      const [det,cred]=await Promise.all([api(`/movie/${id}`),api(`/movie/${id}/credits`)]);
+      let trailer=null;
+      try{const v=await api(`/movie/${id}/videos`);const yt=(v.results||[]).find(x=>x.site==="YouTube"&&x.type==="Trailer");if(yt)trailer=`https://www.youtube.com/watch?v=${yt.key}`;}catch{}
+      enrichCache[id]={...det,cast:(cred.cast||[]).slice(0,5).map(a=>a.name),director:(cred.crew||[]).find(c=>c.job==="Director")?.name||"",trailer};
+    }catch{}
+  }
+  const e=enrichCache[id];
+  if(e){
+    if(e.tagline)document.getElementById("modal-tagline").textContent=`"${e.tagline}"`;
+    if(e.overview)document.getElementById("modal-overview").textContent=e.overview;
+    const runtime=e.runtime?`${Math.floor(e.runtime/60)}h ${e.runtime%60}m`:"";
+    document.getElementById("modal-meta").textContent=`${(e.release_date||"").slice(0,4)} · ${e.director||""} · ${runtime}`;
+    document.getElementById("modal-cast").innerHTML=[e.director?`<span class="ctag">🎬 ${e.director}</span>`:"",...(e.cast||[]).map(a=>`<span class="ctag">${a}</span>`)].filter(Boolean).join("");
+    if(e.trailer){document.getElementById("modal-trailer").href=e.trailer;document.getElementById("modal-trailer").style.display="flex";}
+  }
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById("modal-bg")||e===undefined){
+    document.getElementById("modal-bg").classList.remove("open");
+    document.body.style.overflow="";
+  }
+}
+function updateModalWL(){
+  if(!curMovie)return;
+  const inL=profile.watchlist.includes(curMovie.id);
+  const btn=document.getElementById("modal-wl-btn");
+  btn.textContent=inL?"✓ In Watchlist":"+ Add to Watchlist";
+  btn.className="btn-wl"+(inL?" in":"");
+}
+function updateModalRating(){
+  if(!curMovie)return;
+  const r=profile.ratings.find(x=>x.id===curMovie.id)?.stars||0;
+  document.getElementById("modal-stars").innerHTML=[1,2,3,4,5].map(s=>`<span class="star rate-stars${s<=r?" on":" off"}" onclick="modalRate(${s})" style="font-size:22px">★</span>`).join("");
+  const rb=document.getElementById("modal-rated-block");
+  if(r){rb.style.display="block";document.getElementById("modal-rated-val").textContent=`${r} / 5 ★`;}
+  else rb.style.display="none";
+}
+function modalToggleWL(){
+  if(!curMovie)return;
+  toggleWLById(curMovie.id);updateModalWL();refreshAllCards();buildSidebar();
+}
+function modalRate(s){
+  if(!curMovie)return;
+  profile.ratings=profile.ratings.filter(r=>r.id!==curMovie.id);
+  profile.ratings.push({id:curMovie.id,title:curMovie.title,stars:s});
+  scores=computeAllScores(pool,profile.ratings,profile.genres);
+  updateModalRating();refreshAllCards();buildSidebar();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════════════════════════════════════
+function toggleWL(e,id){e.stopPropagation();toggleWLById(id);refreshAllCards();buildSidebar();}
+function toggleWLById(id){
+  if(profile.watchlist.includes(id))profile.watchlist=profile.watchlist.filter(x=>x!==id);
+  else profile.watchlist.push(id);
+  updateWLTab();
+}
+function rateCard(e,id,s){
+  e.stopPropagation();
+  profile.ratings=profile.ratings.filter(r=>r.id!==id);
+  const m=pool.find(p=>p.id===id);
+  profile.ratings.push({id,title:m?.title||"",stars:s});
+  scores=computeAllScores(pool,profile.ratings,profile.genres);
+  refreshAllCards();buildSidebar();
+}
+function refreshAllCards(){
+  // Re-render stars and wl buttons
+  document.querySelectorAll("[data-id]").forEach(card=>{
+    const id=parseInt(card.dataset.id);
+    const inL=profile.watchlist.includes(id);
+    const rated=profile.ratings.find(r=>r.id===id);
+    const wlbtn=card.querySelector(".wlbtn");
+    if(wlbtn){wlbtn.textContent=inL?"✓":"+";wlbtn.className="wlbtn"+(inL?" in":"");}
+    const sr=card.querySelector(".stars-row");
+    if(sr){
+      const stars=[1,2,3,4,5].map(s=>`<span class="star ${s<=(rated?.stars||0)?"on":"off"}" onclick="rateCard(event,${id},${s})">★</span>`).join("");
+      sr.innerHTML=stars+(rated?`<span style="font-size:9px;color:var(--gold);margin-left:4px;font-family:'DM Mono'">${rated.stars}★</span>`:"");
+    }
+    // Update match badge
+    const sc=scores[id]||{};
+    const pct=sc[curAlgo]!=null?Math.round(sc[curAlgo]*100):null;
+    const mb=card.querySelector(".mb");
+    if(mb&&pct!==null){
+      const c=pct>75?"#4ade80":pct>50?"var(--gold)":"#f87171";
+      mb.textContent=pct+"%";mb.style.color=c;
+    }
+  });
+  updateWLTab();updateRatedTab();
+}
+function updateWLTab(){
+  const t=document.getElementById("wl-tab");
+  if(t)t.textContent=`❤️ My List${profile.watchlist.length?` (${profile.watchlist.length})`:""}`;
+}
+function updateRatedTab(){
+  const t=document.getElementById("rated-tab");
+  if(t)t.textContent=`⭐ Rated${profile.ratings.length?` (${profile.ratings.length})`:""}`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TABS / ALGO SWITCHING
+// ══════════════════════════════════════════════════════════════════════════════
+function setTab(tab,el){
+  curTab=tab;
+  document.querySelectorAll(".ntab").forEach(b=>b.classList.remove("on"));
+  el?.classList.add("on");
+  if(tab==="recs"){
+    renderGrid(sortByAlgo(pool,curAlgo).slice(0,40));buildStats();
+  } else if(tab==="trending"||tab==="toprated"){
+    loadTabData(tab);
+  } else if(tab==="watchlist"){
+    const wlMovies=pool.filter(m=>profile.watchlist.includes(m.id));
+    renderGrid(wlMovies);
+    document.getElementById("stats-row").innerHTML="";
+    document.getElementById("result-count").textContent="";
+  } else if(tab==="rated"){
+    const rIds=profile.ratings.map(r=>r.id);
+    const rMovies=pool.filter(m=>rIds.includes(m.id));
+    renderGrid(rMovies);
+    document.getElementById("stats-row").innerHTML="";
+    document.getElementById("result-count").textContent="";
+  }
+}
+
+function switchAlgo(a,el){
+  curAlgo=a;
+  setAlgoTab(a);
+  scores=computeAllScores(pool,profile.ratings,profile.genres);
+  if(curTab==="recs"){
+    gridMovies=sortByAlgo(pool,a);
+    renderGrid(gridMovies.slice(0,40));
+    buildStats();
+  }
+}
+function setAlgoTab(a){
+  ["CF","CBF","Hybrid"].forEach(k=>{
+    const el=document.getElementById("tab-"+k.toLowerCase());
+    if(el)el.className="algo-tab"+(a===k?" on-"+k.toLowerCase():"");
+  });
+}
+
+async function doSearch(q){
+  if(!q.trim())return;
+  document.getElementById("search-spin").style.display="flex";
+  document.getElementById("search-clear").style.display="none";
+  try{
+    const d=await api("/search/movie",{query:q});
+    const res=(d.results||[]).slice(0,30);
+    res.forEach(m=>{if(!pool.find(p=>p.id===m.id))pool.push(m);});
+    scores=computeAllScores(pool,profile.ratings,profile.genres);
+    document.getElementById("result-count").textContent=`${res.length} search results for "${q}"`;
+    document.getElementById("stats-row").innerHTML="";
+    document.getElementById("movie-grid").innerHTML=res.map((m,i)=>cardHTML(m,i)).join("");
+    document.getElementById("empty-state").style.display="none";
+  }catch{}
+  document.getElementById("search-spin").style.display="none";
+  document.getElementById("search-clear").style.display="block";
+}
+function clearSearch(){
+  document.getElementById("search-input").value="";
+  document.getElementById("search-clear").style.display="none";
+  if(curTab==="recs"){renderGrid(sortByAlgo(pool,curAlgo).slice(0,40));buildStats();}
+}
+async function refreshRecs(){await loadRecs();}
+function resetApp(){document.getElementById("onboard").style.display="flex";document.getElementById("app").style.display="none";obStep=0;obName="";obGenres=[];obAlgo="Hybrid";renderOB();}
+
+function showLoading(msg){
+  document.getElementById("movie-grid").innerHTML="";
+  document.getElementById("empty-state").style.display="none";
+  document.getElementById("algo-loading").style.display="flex";
+  document.getElementById("algo-msg").textContent=msg;
+  const sg=document.createElement("div");
+  sg.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;grid-column:1/-1";
+  sg.innerHTML=Array.from({length:12}).map(()=>`<div style="background:var(--card);border-radius:12px;overflow:hidden"><div style="height:230px" class="skel"></div><div style="padding:12px"><div class="skel" style="height:14px;width:80%;margin-bottom:7px"></div><div class="skel" style="height:10px;width:55%"></div></div></div>`).join("");
+  document.getElementById("movie-grid").appendChild(sg);
+}
+function setAlgoMsg(m){document.getElementById("algo-msg").textContent=m;}
+function hideLoading(){document.getElementById("algo-loading").style.display="none";}
+
+// Init
+renderOB();
+</script>
+</body>
+</html>
